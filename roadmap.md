@@ -93,6 +93,13 @@ ditto -c -k --sequesterRsrc --keepParent Horos.app Horos-para-transferir.zip
 ```
 (`ditto`, no un zip de Finder, para preservar la firma de código). En la máquina destino: descomprimir, **click derecho → Abrir** la primera vez (Gatekeeper, firma ad-hoc no notarizada), activar Web Server en Preferences, importar al menos un estudio DICOM para ver los íconos.
 
+### Build Release publicado (2026-07-22)
+
+Se compiló por primera vez en configuración **Release** (antes solo se había hecho Debug). Notas del proceso:
+- `xcodebuild -scheme Horos -configuration Release` falló al inicio pidiendo un certificado "Mac Development" — se resolvió pasando `CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM=""` en la línea de comandos (misma firma ad-hoc que se aplica manualmente después de todos modos).
+- El build falló después en `CpResource .../dciodvfy`: `strip` reportó "truncated or malformed object". Causa: `Binaries/dciodvfy` (binario x86_64 de 2020, gitignorado, se genera descomprimiendo `Binaries/dciodvfy.zip`) estaba truncado en disco (7,733,248 bytes vs. 8,218,096 reales del zip) — una descompresión anterior se cortó a medias. Fix: `rm Binaries/dciodvfy && unzip Binaries/dciodvfy.zip`. Debug no lo sufría porque esa configuración no corre `strip` sobre los recursos copiados.
+- Con eso, Release compiló limpio (313MB, más chico que el Debug de 370MB). Se le aplicaron los mismos 2 parches post-build de siempre (spoof de SDK a 13.3 + re-firma con entitlements) y se publicó como [GitHub Release `horos-app-release`](https://github.com/delmoralmb-s8/horos/releases/tag/horos-app-release) (zip de 241MB vía `ditto`), en vez de commitearlo al repo — mismo criterio que los instaladores de Weasis.
+
 ## Validado hasta ahora
 
 - [x] Visor Cornerstone3D renderiza DICOM real (radiografía de mano, y luego un CT de cráneo) vía `/wado`, sin Java.
