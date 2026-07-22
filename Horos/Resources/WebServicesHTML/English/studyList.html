@@ -81,7 +81,10 @@
 						%[IF:Info.isMacOS%
 						%[IF:Info.proposeWADORetrieve%
 						<td class="narrow middle">
-							<a href="osirix://?methodName=DownloadURL&Display=YES&URL='%Info.WADOBaseURL%?requestType=WADO&studyUID=%U:Study.studyInstanceUID%&token=%Info.newToken%'"><img src="images/osirix.png"/></a>
+							<!-- horos:// en vez de osirix://: Horos maneja ambos esquemas identicamente (AppController.m getUrl:withReplyEvent:),
+							     pero "osirix:" puede estar tomado por otra app instalada (ej. OsiriX Lite) que gana la ambiguedad
+							     en Launch Services. "horos:" es exclusivo de Horos. -->
+							<a href="horos://?methodName=DownloadURL&Display=YES&URL='%Info.WADOBaseURL%?requestType=WADO&studyUID=%U:Study.studyInstanceUID%&token=%Info.newToken%'" title="Abrir en Horos"><img src="images/horos.png" width="24" height="24"/></a>
 						</td>
 						%]IF:Info.proposeWADORetrieve%
 						%]IF:Info.isMacOS%
@@ -92,9 +95,19 @@
 						</td>
 						%]IF:Info.proposeZipDownload%
 						
+						<!-- Visor web Cornerstone3D (sin Java, en el navegador) -->
+						<td class="narrow middle">
+							<a href="/viewer/index.html?xid=%Study.XID%&sid=%Info.SID%" target="_blank" title="Ver en el visor web (Cornerstone)"><img src="images/eye.png" width="22" height="22" style="filter: invert(1);"/></a>
+						</td>
+
 						%[IF:Info.proposeWeasis%
 						<td class="narrow middle">
-							<a href="%Info.baseJnlpUrl%/weasis.jnlp?xid=%Study.XID%&sid=%Info.SID%"><img src="images/weasis.png"/></a>
+							<!-- Weasis nativo (app instalada, JRE embebido): protocolo weasis:// con el manifiesto WADO.
+							     La URI ya viene completa y percent-encoded desde DicomStudyTransformer (weasisLaunchURI),
+							     siguiendo https://weasis.org/en/getting-started/weasis-protocol/.
+							     Deteccion de instalado + arquitectura del CLIENTE via weasis-open.js (no en el servidor,
+							     ya que el portal puede verse desde otra maquina por VPN/red local). -->
+							<a href="#" onclick="openWeasisOrInstall('%Study.weasisLaunchURI%'); return false;" title="Abrir en Weasis (app nativa)"><img src="images/weasis.png" width="24" height="24"/></a>
 						</td>
 						%]IF:Info.proposeWeasis%
 					</tr>

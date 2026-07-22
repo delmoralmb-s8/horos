@@ -35,6 +35,7 @@
      PURPOSE.
  ============================================================================*/
 
+#import <sys/sysctl.h>
 #import "WebPortalConnection+Data.h"
 #import "WebPortal+Email+Log.h"
 #import "WebPortalResponse.h"
@@ -1355,15 +1356,19 @@ const NSString* const GenerateMovieDicomImagesParamKey = @"dicomImageArray";
 		else if ([browse isEqualToString:@"today"])
 			studyListLinkLabel = NSLocalizedString(@"Today", nil);
         
-        if( [[parameters objectForKey: @"back"] isEqualToString: @"main"])
+        BOOL backIsMain = [[parameters objectForKey: @"back"] isEqualToString: @"main"];
+        if( backIsMain)
         {
             studyListLinkLabel= NSLocalizedString(@"Home", nil);
             [response.tokens setObject:@"main" forKey:@"backLink"];
 		}
         else
             [response.tokens setObject:@"studyList" forKey:@"backLink"];
-		
+
         [response.tokens setObject:studyListLinkLabel forKey:@"BackLinkLabel"];
+        // Booleano simple para la plantilla: mas confiable que comparar strings con "=="
+        // dentro del motor de %[IF:...==...% (causaba dos links "Home" duplicados).
+        [response.tokens setObject:[NSNumber numberWithBool: !backIsMain] forKey:@"showSecondBackLink"];
         
 		// Series
 		
@@ -1965,7 +1970,14 @@ const NSString* const GenerateMovieDicomImagesParamKey = @"dicomImageArray";
 			DicomImage* im = dicomImageArray.count == 1 ? [dicomImageArray lastObject] : [dicomImageArray objectAtIndex:[dicomImageArray count]/2];
 			
 			[seriesDictionary setObject:im.sopInstanceUID forKey:@"keyInstanceUID"];
-			
+
+			// Campos extra para el visor web (Cornerstone3D): permiten armar las URLs WADO
+			// y listar/filtrar series sin llamadas adicionales.
+			[seriesDictionary setObject:N2NonNullString(s.XID) forKey:@"xid"];
+			[seriesDictionary setObject:N2NonNullString(s.modality) forKey:@"modality"];
+			[seriesDictionary setObject:N2NonNullString(s.seriesDescription) forKey:@"seriesDescription"];
+			[seriesDictionary setObject:N2NonNullString(study.studyInstanceUID) forKey:@"studyInstanceUID"];
+
 			[jsonSeriesArray addObject:seriesDictionary];
 		}
 	} @catch (NSException *e) {
@@ -2077,10 +2089,12 @@ const NSString* const GenerateMovieDicomImagesParamKey = @"dicomImageArray";
 		if( allImages.count > 0)
 		{
 			// Zip them
-			
-			NSString *srcFolder = @"/tmp";
-			NSString *destFile = @"/tmp";
-			
+
+			// NSTemporaryDirectory() en vez de /tmp hardcodeado: bajo App Sandbox, /tmp global
+			// no es accesible: cada app sandboxed tiene su propio directorio temporal privado.
+			NSString *srcFolder = NSTemporaryDirectory();
+			NSString *destFile = NSTemporaryDirectory();
+
 			srcFolder = [srcFolder stringByAppendingPathComponent: [[[allImages lastObject] valueForKeyPath:@"series.study.name"] filenameString]];
 			destFile = [destFile stringByAppendingPathComponent: [[[allImages lastObject] valueForKeyPath:@"series.study.name"] filenameString]];
             
@@ -2437,6 +2451,46 @@ const NSString* const GenerateMovieDicomImagesParamKey = @"dicomImageArray";
 }
 
 #pragma mark Weasis
+
+-(BOOL)isAppleSiliconHardware {
+	// sysctlbyname refleja el HARDWARE real, incluso corriendo bajo Rosetta.
+	int isArm = 0;
+	size_t size = sizeof(isArm);
+	if (sysctlbyname("hw.optional.arm64", &isArm, &size, NULL, 0) != 0)
+		return NO; // la clave no existe -> Mac Intel
+	return isArm == 1;
+}
+
+-(void)processWeasisInstallerPkg {
+	// Sirve el instalador de Weasis correcto (Mac Apple Silicon, Mac Intel o Windows),
+	// empacado dentro de la app, para quien reciba este Horos modificado y no tenga Weasis instalado.
+	//
+	// El cliente (navegador) pide explicitamente su plataforma via ?arch=aarch64|x86-64|windows
+	// (ver weasis-open.js: detecta SO/GPU del CLIENTE, ya que el portal puede verse desde otra
+	// maquina por VPN/red local -- el servidor no tiene forma de saber que tiene un cliente remoto).
+	// Si no llega el parametro (link directo, cliente viejo, etc.), caemos al hardware del SERVIDOR
+	// como mejor suposicion (correcto para el uso local, nunca para Windows).
+	NSString* arch = [parameters objectForKey:@"arch"];
+	NSString* resourceName;
+	NSString* ext;
+	if ([arch isEqualToString:@"windows"]) {
+		resourceName = @"Weasis-4.7.1-x86-64";
+		ext = @"msi";
+	} else {
+		BOOL wantsArm = arch ? [arch isEqualToString:@"aarch64"] : [self isAppleSiliconHardware];
+		resourceName = wantsArm ? @"Weasis-4.7.1-aarch64" : @"Weasis-4.7.1-x86-64";
+		ext = @"pkg";
+	}
+	NSString* path = [[NSBundle mainBundle] pathForResource:resourceName ofType:ext inDirectory:@"WeasisInstaller"];
+	NSData* data = path ? [NSData dataWithContentsOfFile:path] : nil;
+	if (!data) {
+		response.statusCode = 404;
+		return;
+	}
+	response.data = data;
+	response.mimeType = @"application/octet-stream";
+	[response.httpHeaders setObject:[NSString stringWithFormat:@"attachment; filename=%@.%@", resourceName, ext] forKey:@"Content-Disposition"];
+}
 
 -(void)processWeasisJnlp {
 	if (!self.portal.weasisEnabled) {
@@ -2820,9 +2874,11 @@ const NSString* const GenerateMovieDicomImagesParamKey = @"dicomImageArray";
     
 	@try
 	{
-		NSString *srcFolder = @"/tmp";
-		NSString *destFile = @"/tmp";
-		
+		// NSTemporaryDirectory() en vez de /tmp hardcodeado: bajo App Sandbox, /tmp global
+		// no es accesible: cada app sandboxed tiene su propio directorio temporal privado.
+		NSString *srcFolder = NSTemporaryDirectory();
+		NSString *destFile = NSTemporaryDirectory();
+
 		srcFolder = [srcFolder stringByAppendingPathComponent: [[[images lastObject] valueForKeyPath:@"series.study.name"] filenameString]];
 		destFile = [destFile stringByAppendingPathComponent: [[[images lastObject] valueForKeyPath:@"series.study.name"] filenameString]];
 		destFile = [destFile stringByAppendingFormat:@"-%d", uniqueInc++];

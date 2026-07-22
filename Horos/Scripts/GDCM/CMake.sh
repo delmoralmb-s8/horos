@@ -1,6 +1,6 @@
 #!/bin/sh
 
-export PATH="$PATH:/opt/local/bin:/opt/local/sbin"
+export PATH="$PATH:/opt/local/bin:/opt/local/sbin:/opt/homebrew/bin/"
 
 path="$( cd "$(dirname "${BASH_SOURCE[0]}")" && pwd )/$(basename "${BASH_SOURCE[0]}")"
 cd "$TARGET_NAME"; pwd
@@ -48,7 +48,17 @@ args+=(-DGDCM_USE_SYSTEM_OPENJPEG=ON)
 
 args+=(-DCMAKE_IGNORE_PATH="/opt/local/include;/opt/local/lib")
 
-export PKG_CONFIG_PATH="$CONFIGURATION_TEMP_DIR/OpenJPEG.build/Install/lib/pkgconfig"
+openjpeg_install="$CONFIGURATION_TEMP_DIR/OpenJPEG.build/Install"
+openjpeg_include="$openjpeg_install/include/openjpeg-2.5"
+if [ ! -d "$openjpeg_include" ]; then
+    openjpeg_include="$openjpeg_install/include/openjpeg-2.3"
+fi
+# OpenJPEG de Horos instala los headers en include/OpenJPEG (ver OpenJPEG/CMake.sh)
+if [ ! -f "$openjpeg_include/openjpeg.h" ] && [ -f "$openjpeg_install/include/OpenJPEG/openjpeg.h" ]; then
+    openjpeg_include="$openjpeg_install/include/OpenJPEG"
+fi
+args+=(-DOPENJPEG_LIBRARIES="$openjpeg_install/lib/libopenjp2.a")
+args+=(-DOPENJPEG_INCLUDE_DIRS="$openjpeg_include")
 
 # currently, GDCM 2.8.3 uses CharLS 1.1, using our CharLS 2.0.0 won't compile
 #args+=(-DGDCM_USE_SYSTEM_CHARLS=ON)

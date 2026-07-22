@@ -596,7 +596,14 @@ static NSString *WebPortalResponseLock = @"WebPortalResponseLock";
 		return [NSNumber numberWithBool: !wpc.user || wpc.user.sendDICOMtoSelfIP.boolValue || (wpc.user.sendDICOMtoAnyNodes.boolValue)];
     }
 	if ([key isEqualToString:@"proposeWADORetrieve"])
-		return [NSNumber numberWithBool: wpc.portal.weasisEnabled]; 
+		return [NSNumber numberWithBool: wpc.portal.weasisEnabled];
+	if ([key isEqualToString:@"weasisAppInstalled"])
+	{
+		// Detecta si Weasis (app nativa) esta instalada en ESTA misma maquina
+		// (el portal y el navegador se asumen en la misma Mac, uso local de escritorio).
+		NSURL* appURL = [[NSWorkspace sharedWorkspace] URLForApplicationWithBundleIdentifier:@"org.weasis.launcher"];
+		return [NSNumber numberWithBool: (appURL != nil)];
+	}
 	if ([key isEqualToString:@"WADOBaseURL"])
 	{
 //		NSString *protocol = [[NSUserDefaults standardUserDefaults] boolForKey:@"encryptedWebServer"] ? @"https" : @"http";
@@ -832,6 +839,19 @@ static NSMutableDictionary *otherStudiesForThisPatientCache = nil;
 
 -(id)valueForKey:(NSString*)key object:(DicomStudy*)study context:(WebPortalConnection*)wpc
 {
+    if ([key isEqualToString:@"weasisLaunchURI"])
+    {
+        // Construye la URI weasis://?<comando codificado> completa en una sola pasada,
+        // para no mezclar %XX manuales con el motor de plantillas %...% de Horos.
+        // Formato documentado en https://weasis.org/en/getting-started/weasis-protocol/
+        NSString* manifestURL = [NSString stringWithFormat:@"%@/weasis.xml?xid=%@&sid=%@", wpc.portalURL, study.XID, wpc.session.sid];
+        NSString* rawCommand = [NSString stringWithFormat:@"$dicom:get -w \"%@\"", manifestURL];
+        NSString* encoded = [(NSString*)CFURLCreateStringByAddingPercentEscapes(NULL, (CFStringRef)[[rawCommand mutableCopy] autorelease], NULL, CFSTR("￼=,!$&'()*+;@?\n\"<>#\t :/"), kCFStringEncodingUTF8) autorelease];
+        // Weasis exige espacios como "+", no "%20" (ver documentacion oficial).
+        encoded = [encoded stringByReplacingOccurrencesOfString:@"%20" withString:@"+"];
+        return [@"weasis://?" stringByAppendingString:encoded];
+    }
+
     if ([key isEqualToString:@"hasKeyImagesOrROIImages"])
 	{
         if( [[study keyImages] count])
@@ -988,6 +1008,17 @@ static NSMutableDictionary *otherStudiesForThisPatientCache = nil;
 }
 
 -(id)valueForKey:(NSString*)key object:(DicomSeries*)series context:(WebPortalConnection*)wpc {
+	if ([key isEqualToString:@"weasisLaunchURI"])
+	{
+		// Igual que DicomStudyTransformer.weasisLaunchURI pero para una serie especifica
+		// (processWeasisXml acepta xid de Study o de Series indistintamente).
+		NSString* manifestURL = [NSString stringWithFormat:@"%@/weasis.xml?xid=%@&sid=%@", wpc.portalURL, series.XID, wpc.session.sid];
+		NSString* rawCommand = [NSString stringWithFormat:@"$dicom:get -w \"%@\"", manifestURL];
+		NSString* encoded = [(NSString*)CFURLCreateStringByAddingPercentEscapes(NULL, (CFStringRef)[[rawCommand mutableCopy] autorelease], NULL, CFSTR("￼=,!$&'()*+;@?\n\"<>#\t :/"), kCFStringEncodingUTF8) autorelease];
+		encoded = [encoded stringByReplacingOccurrencesOfString:@"%20" withString:@"+"];
+		return [@"weasis://?" stringByAppendingString:encoded];
+	}
+
 	if ([key isEqualToString:@"seriesExtension"]) {
 		if ([DCMAbstractSyntaxUID isPDF:series.seriesSOPClassUID] || [DCMAbstractSyntaxUID isStructuredReport:series.seriesSOPClassUID])
 			return @".pdf";

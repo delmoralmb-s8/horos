@@ -1,7 +1,7 @@
 %INCLUDE:header.pvt.html%
 <div id="subheader">
     %[IF:!Session.dontDisplayBack%
-	<a class="back" href="../main">Home</a> %[IF:backLink=="main"%%ELSE:backLink=="main"%<a class="back" href="%X:backLink%?%Info.getParameters(xid=)%">%X:ZWS:BackLinkLabel%</a>%]IF:backLink=="main"%
+	<a class="back" href="../main">Home</a> %[IF:showSecondBackLink%<a class="back" href="%X:backLink%?%Info.getParameters(xid=)%">%X:ZWS:BackLinkLabel%</a>%]IF:showSecondBackLink%
     %]IF:!Session.dontDisplayBack%
 </div>
 
@@ -162,16 +162,18 @@ function shareDestinationChange(select) {
                         
                         %[IF:Info.isMacOS%
                         %[IF:Info.proposeWADORetrieve%
-                            <a href="osirix://?methodName=DownloadURL&Display=YES&URL='%Info.WADOBaseURL%?requestType=WADO&studyUID=%U:ComparativeStudy.studyInstanceUID%&token=%Info.newToken%'"><img src="images/osirixSmall.png" style="vertical-align:middle"/></a>
+                            <a href="horos://?methodName=DownloadURL&Display=YES&URL='%Info.WADOBaseURL%?requestType=WADO&studyUID=%U:ComparativeStudy.studyInstanceUID%&token=%Info.newToken%'" title="Abrir en Horos"><img src="images/horos.png" width="18" height="18" style="vertical-align:middle"/></a>
                         %]IF:Info.proposeWADORetrieve%
                         %]IF:Info.isMacOS%
-                   
+
                         %[IF:Info.proposeZipDownload%
                             <a href="%U:ComparativeStudy.name% - %U:ComparativeStudy.studyName%.%[IF:Info.isMacOS%osirixzip%ELSE:Info.isMacOS%zip%]IF:Info.isMacOS%?xid=%ComparativeStudy.XID%"><img src="images/downloadSmall.png" style="vertical-align:middle"/></a>
                         %]IF:Info.proposeZipDownload%
-                    
+
+                        <a href="/viewer/index.html?xid=%ComparativeStudy.XID%&sid=%Info.SID%" target="_blank" title="Ver en el visor web (Cornerstone)"><img src="images/eye.png" width="16" height="16" style="vertical-align:middle;filter:invert(1)"/></a>
+
                         %[IF:Info.proposeWeasis%
-                            <a href="%Info.baseJnlpUrl%/weasis.jnlp?xid=%ComparativeStudy.XID%&sid=%Info.SID%"><img src="images/weasisSmall.png" style="vertical-align:middle"/></a>
+                            <a href="#" onclick="openWeasisOrInstall('%ComparativeStudy.weasisLaunchURI%'); return false;" title="Abrir en Weasis (app nativa)"><img src="images/weasisSmall.png" style="vertical-align:middle"/></a>
                         %]IF:Info.proposeWeasis%
 					
                         %[IF:ComparativeStudy.studyInstanceUID==Study.studyInstanceUID%
@@ -260,20 +262,24 @@ function shareDestinationChange(select) {
                         %[IF:Info.isMacOS||Info.isIOS%
 						%[IF:Info.proposeWADORetrieve%
 						<td class="narrow middle">
-							<a href="osirix://?methodName=DownloadURL&Display=YES&URL='%Info.WADOBaseURL%?requestType=WADO&studyUID=%U:Study.studyInstanceUID%&seriesUID=%U:Series.seriesDICOMUID%&token=%Info.newToken%'"><img src="images/osirix.png"/></a>
+							<a href="horos://?methodName=DownloadURL&Display=YES&URL='%Info.WADOBaseURL%?requestType=WADO&studyUID=%U:Study.studyInstanceUID%&seriesUID=%U:Series.seriesDICOMUID%&token=%Info.newToken%'" title="Abrir en Horos"><img src="images/horos.png" width="24" height="24"/></a>
 						</td>
 						%]IF:Info.proposeWADORetrieve%
 						%]IF:Info.isMacOS||Info.isIOS%
-                        
+
                         %[IF:Info.proposeZipDownload%
 						<td class="narrow middle">
 							<a href="%U:Study.name% - %U:Series.name%.%[IF:Info.isMacOS%osirixzip%ELSE:Info.isMacOS%zip%]IF:Info.isMacOS%?xid=%Series.XID%"><img src="images/download.png"/></a>
 						</td>
                         %]IF:Info.proposeZipDownload%
 
+						<td class="narrow middle">
+							<a href="/viewer/index.html?xid=%Study.XID%&series=%Series.XID%&sid=%Info.SID%" target="_blank" title="Ver en el visor web (Cornerstone)"><img src="images/eye.png" width="22" height="22" style="filter: invert(1);"/></a>
+						</td>
+
 						%[IF:Info.proposeWeasis%
 						<td class="narrow middle">
-                            <a href="%Info.baseJnlpUrl%/weasis.jnlp?xid=%Series.XID%&sid=%Info.SID%"><img src="images/weasis.png"/></a>
+                            <a href="#" onclick="openWeasisOrInstall('%Series.weasisLaunchURI%'); return false;" title="Abrir en Weasis (app nativa)"><img src="images/weasis.png"/></a>
 						</td>
 						%]IF:Info.proposeWeasis%
                         

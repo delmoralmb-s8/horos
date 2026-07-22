@@ -14,6 +14,12 @@ xcuserdata
 *.xcsettings
 __MACOSX
 
+# Instaladores de Weasis: se publican como GitHub Release en vez de commitearse
+# (290MB de binarios). Ver roadmap.md, sección "Instalador de Weasis empacado".
+# El build debe descargarlos de ahí antes de empacar Horos.app.
+Horos/Resources/WeasisInstaller/
+/weasis/
+
 DICOMPrint/xercesc
 DICOMPrint/libxerces-c.27.dylib
 DICOMPrint/libdcmprintscu.dylib

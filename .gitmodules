@@ -1,34 +1,37 @@
 [submodule "ITK"]
 	path = ITK
-	url = https://github.com/InsightSoftwareConsortium/ITK.git
+	url = https://github.com/delmoralmb-s8/ITK.git
+	branch = horos-patches
 	ignore=dirty
 [submodule "VTK"]
 	path = VTK
-	url = https://github.com/Kitware/VTK.git
+	url = https://github.com/delmoralmb-s8/VTK.git
+	branch = horos-patches
 	ignore=dirty
 [submodule "CharLS"]
 	path = CharLS
-	url = https://github.com/team-charls/charls.git
+	url = https://github.com/delmoralmb-s8/charls.git
 	ignore=dirty
 [submodule "GDCM"]
 	path = GDCM
-	url = https://github.com/malaterre/GDCM.git
+	url = https://github.com/delmoralmb-s8/GDCM.git
 	ignore=dirty
 [submodule "OpenJPEG"]
 	path = OpenJPEG
-	url = https://github.com/uclouvain/openjpeg.git
+	url = https://github.com/delmoralmb-s8/openjpeg.git
+	branch = horos-patches
 	ignore=dirty
 [submodule "OpenSSL"]
 	path = OpenSSL
-	url = https://github.com/openssl/openssl.git
+	url = https://github.com/delmoralmb-s8/openssl.git
 	ignore=dirty
 [submodule "Grok"]
 	path = Grok
-	url = https://github.com/GrokImageCompression/grok.git
+	url = https://github.com/delmoralmb-s8/grok.git
 	ignore=dirty
 [submodule "DCMTK"]
 	path = DCMTK
-	url = https://github.com/DCMTK/dcmtk.git
+	url = https://github.com/delmoralmb-s8/dcmtk.git
 	ignore = dirty
 [submodule "FeedbackReporter"]
 	path = FeedbackReporter

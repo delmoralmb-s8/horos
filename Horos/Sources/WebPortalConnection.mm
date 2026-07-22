@@ -314,6 +314,8 @@ NSString* const SessionDicomCStorePortKey = @"DicomCStorePort"; // NSNumber (int
 	|| [path hasPrefix: @"/password_forgotten"]
 	|| [path hasPrefix: @"/index"]
 	|| [path hasPrefix:@"/weasis/"]
+	|| [path hasPrefix:@"/viewer/"]
+	|| [path isEqualToString: @"/weasis-installer"]
 	|| [path isEqualToString: @"/favicon.ico"]
     || [path isEqualToString: @"/testdbalive"])
 		return NO;
@@ -618,6 +620,9 @@ NSString* const SessionDicomCStorePortKey = @"DicomCStorePort"; // NSNumber (int
                 else
                 if ([self.requestedPath hasSuffix:@"weasis.jnlp"])
                     [self processWeasisJnlp];
+                else
+                if ([self.requestedPath isEqualToString:@"/weasis-installer"])
+                    [self processWeasisInstallerPkg];
                 else
                 if ([self.requestedPath isEqualToString:@"/weasis.xml"])
                     [self processWeasisXml];

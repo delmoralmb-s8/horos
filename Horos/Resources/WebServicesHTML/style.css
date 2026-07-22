@@ -7,8 +7,9 @@ body {
 	margin: 0pt;
 	padding: 0;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
-	background: #ffffff;
-	color: #000000;
+	background: #0b0d10;
+	color: #eef1f5;
+	font-weight: 500;
 }
 
 body > * {
@@ -17,11 +18,17 @@ body > * {
 
 #header {
 	padding-top: 15pt;
-	padding-bottom: 3pt;
+	padding-bottom: 10pt;
 	margin-bottom: 1pt;
 	font-size: 20pt;
-	font-weight: bold;
-	border-bottom: thin solid #555555;
+	font-weight: 800;
+	border-bottom: thin solid #232a31;
+	background: #14181d;
+}
+
+#header:before {
+	content: "◆ ";
+	color: #18C0F2;
 }
 
 #header * {
@@ -31,9 +38,10 @@ body > * {
 
 #subheader {
 	margin: 0pt 0 0 0;
-	padding: 0 0 0 2pt;
+	padding: 8pt 0 0 2pt;
 	line-height: 85%;
 	font-size: 11pt;
+	background: #14181d;
 }
 
 #content {
@@ -42,25 +50,27 @@ body > * {
 }
 
 #footer {
-	border-top: thin solid #555555;
+	border-top: thin solid #232a31;
 	padding-top: 3pt;
 	margin: 1pt 0 10pt 0;
 	text-align: center;
 	font-size: 10pt;
+	color: #9aa4b2;
 }
 
 h1 {
-	border-bottom: #555555 solid thin;
+	border-bottom: #232a31 solid thin;
 	font-size: 16pt;
+	color: #eef1f5;
 }
 
 h2 {
-	color: #333333;
+	color: #cdd5df;
 	font-size: 14pt;
 }
 
 h3 {
-	color: #333333;
+	color: #cdd5df;
 	font-size: 12pt;
 }
 
@@ -69,12 +79,13 @@ ul {
 }
 
 a {
-	color: black;
+	color: #4fd1e8;
 	text-decoration: none;
 }
 
 a:hover {
-	text-decoration:underline;
+	text-decoration: underline;
+	color: #18C0F2;
 }
 
 img {
@@ -109,7 +120,7 @@ table {
 .right {
 	text-align: right;
 }
-	
+
 .compressed {
 	line-height: 95%;
 }
@@ -123,7 +134,7 @@ table {
 }
 
 .gray {
-	color: #555555;
+	color: #9aa4b2;
 }
 
 .form td {
@@ -139,7 +150,7 @@ table {
 .form > tbody > tr > td:first-child {
 	text-align: right;
 	padding-right: 3pt;
-	color: #555555;
+	color: #9aa4b2;
 	white-space: nowrap;
 }
 
@@ -164,11 +175,22 @@ form {
 	vertical-align: 0%;
 }
 
-.basic textarea, .basic input[type=text], .basic input[type=password], .basic select[multiple=multiple] {
-	padding: 2pt 0 2pt 0;
-	border: 0;
-	background-color: #f7f7f7;
+/* Aplica a TODA la app, no solo dentro de .basic: con tema oscuro global no hay
+   ningun caso donde un input/select/textarea deba verse con el blanco por defecto
+   del navegador (login, password_forgotten, busqueda de main.html, selects de fecha
+   en admin/user.html, etc. no usan .basic y se veian rotos antes de este cambio). */
+textarea, input[type=text], input[type=password], select {
+	padding: 5pt 7pt;
+	border: 1pt solid #313c48;
+	border-radius: 6pt;
+	background-color: #10141a;
+	color: #eef1f5;
 	font: 10pt Courier, "Courier New", monospace;
+}
+
+textarea:focus, input[type=text]:focus, input[type=password]:focus, select:focus {
+	outline: none;
+	border-color: #18C0F2;
 }
 
 .wide textarea, .wide input[type=text], .wide input[type=password], .wide select[multiple=multiple] {
@@ -236,7 +258,7 @@ a.foreward:after {
 #content > div {
 	margin: 10pt 0 20pt 0;
 	padding: 0 0 20pt 0;
-	border-bottom: thin solid #cccccc;
+	border-bottom: thin solid #232a31;
 }
 
 #content > div:last-child {
@@ -255,7 +277,8 @@ a.foreward:after {
 #content > div > .title {
 	margin: 10pt 0 10pt 0;
 	font-size: 13pt;
-	font-weight: bold;
+	font-weight: 800;
+	color: #eef1f5;
 }
 
 #content ul, #content li {
@@ -264,11 +287,15 @@ a.foreward:after {
 }
 
 .li0 {
-	background-color: #f7f7f7;
+	background-color: #10141a;
 }
 
 .li1 {
-	background-color: #ffffff;
+	background-color: #14181d;
+}
+
+.li0:hover, .li1:hover {
+	background-color: #17233b;
 }
 
 .loading {
@@ -278,7 +305,11 @@ a.foreward:after {
 }
 
 .error {
-	color: red;
+	color: #ff6b6b;
+}
+
+.message {
+	color: #66d9a3;
 }
 
 /* Auth */
@@ -300,11 +331,12 @@ a.foreward:after {
 #userbox .text {
 	margin: 0 7pt 0 0;
 	padding-right: 7pt;
-	border-right: 1pt solid #dddddd;
+	border-right: 1pt solid #313c48;
+	color: #9aa4b2;
 }
 
 #userbox a {
-	color: #005500;
+	color: #18C0F2;
 }
 
 /* Toolbar */
@@ -327,6 +359,7 @@ a.foreward:after {
 
 .CurrentSortKey {
 	text-decoration: underline;
+	color: #18C0F2;
 }
 
 /* Browse, decorations for main page */
@@ -357,6 +390,22 @@ a.foreward:after {
 	width: 36pt;
 	height: 36pt;
 	padding: 3pt 0 0 0
+}
+
+/* Login */
+
+input[type=submit], button {
+	background: linear-gradient(160deg, #18C0F2, #0B60DB);
+	color: #fff;
+	border: none;
+	border-radius: 6pt;
+	padding: 6pt 14pt;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+input[type=submit]:hover, button:hover {
+	filter: brightness(1.08);
 }
 
 /* overlay (key images) */

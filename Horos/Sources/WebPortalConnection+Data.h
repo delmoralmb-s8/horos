@@ -71,6 +71,7 @@
 
 -(void)processWeasisJnlp;
 -(void)processWeasisXml;
+-(void)processWeasisInstallerPkg;
 
 -(void)processThumbnail;
 -(void)processReport;
