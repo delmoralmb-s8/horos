@@ -125,6 +125,13 @@ Se compiló por primera vez en configuración **Release** (antes solo se había 
 
 ## Pendiente / siguientes pasos
 
+- [x] **Barra de posición vertical, control de velocidad de cine y overlay DICOM de 4 esquinas (2026-07-22).** A petición del usuario (con captura de referencia):
+  - Barra de scroll **vertical** en el borde derecho del visor (además de la horizontal ya existente) — ambas sincronizadas entre sí y con rueda/flechas/cine.
+  - Control de velocidad de cine (slider 1-72 fps) junto al botón play/pausa; si el cine está corriendo, cambiar la velocidad lo reinicia al toque con el nuevo fps.
+  - Overlay DICOM en las 4 esquinas del visor, igual que un PACS: **esquina 1** (arriba-izq.) nombre/fecha nac./sexo/edad/ID del paciente; **esquina 2** (arriba-der.) institución, procedimiento, study ID, accession number; **esquina 3** (abajo-der.) frame N/N, Window/Level, coordenadas de pixel bajo el cursor; **esquina 4** (abajo-izq.) descripción de la serie y grosor de corte.
+  - Los datos de paciente/estudio/institución **no vienen del backend** (no se tocó ningún `.mm`) — se leen directo del DICOM crudo en el cliente con `dicom-parser` (ya era dependencia), pidiendo la primera imagen de la serie una vez y extrayendo los tags (`x00100010`, `x00321060`, etc.) — evita agregar campos nuevos a `seriesList.json`/`studyList.json` para datos que ya viajan en cada imagen.
+  - Window/Level y coordenadas de pixel se recalculan en vivo (`VOI_MODIFIED`, `mousemove` + `viewport.canvasToWorld` + `cornerstone.utilities.worldToImageCoords`).
+
 - [x] **Visor (ojo) a nivel de serie individual — arreglado.** Fix aplicado en dos partes: (1) `study.html` línea del ícono de serie ahora manda `?xid=%Study.XID%&series=%Series.XID%&sid=...` en vez de `xid=%Series.XID%` (el visor solo sabe resolver xids de estudio); (2) el visor reconstruido lee el nuevo parámetro `series` y pre-selecciona esa serie en el sidebar y en el stage, cerrando el hueco que quedaba en el fix anterior (que solo evitaba el "Sin imágenes visualizables" pero perdía la serie clicada).
 
 ### Reconstrucción del visor Cornerstone3D (2026-07-21)

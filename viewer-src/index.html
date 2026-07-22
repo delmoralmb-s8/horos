@@ -135,6 +135,7 @@
     .series .sthumb { aspect-ratio: 1/1; background: #000; }
     .series .sinfo { padding: 6px 8px; }
     .series .m { font-weight: 800; font-size: 13px; }
+    .series .m .cnt { color: var(--muted); font-weight: 600; font-size: 11.5px; }
     .series .d { color: var(--muted); font-size: 12px; }
     #stage { flex: 1; position: relative; background: #000; }
     #viewport { width: 100%; height: 100%; }
@@ -157,6 +158,33 @@
                  border-radius: 50%; background: var(--accent); cursor: pointer; }
     #scrollbar #frameCount { color: #c8d0da; font-size: 12.5px; font-weight: 700; white-space: nowrap;
                  text-shadow: 0 1px 3px #000; }
+
+    /* ---------- Barra de posición vertical (lado derecho del visor) ---------- */
+    #vscrollbar { position: absolute; top: 14px; right: 10px; bottom: 34px; width: 24px;
+                  display: flex; align-items: center; justify-content: center; }
+    #vscrollbar input[type="range"] { -webkit-appearance: slider-vertical; appearance: slider-vertical;
+                  writing-mode: vertical-lr; direction: rtl;
+                  width: 4px; height: 100%; border-radius: 999px; background: #2a323b; outline: none; }
+    #vscrollbar input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none;
+                  width: 14px; height: 14px; border-radius: 50%; background: var(--accent);
+                  cursor: pointer; box-shadow: 0 0 0 3px #0007; }
+    #vscrollbar input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none;
+                  border-radius: 50%; background: var(--accent); cursor: pointer; }
+
+    /* ---------- Control de velocidad de cine ---------- */
+    .fpsControl { display: inline-flex; align-items: center; gap: 8px; background: #1c232b;
+                  border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; }
+    .fpsControl input[type="range"] { width: 90px; accent-color: var(--accent); }
+    .fpsControl #fpsLabel { color: var(--muted); font-size: 12.5px; font-weight: 700; min-width: 48px; }
+
+    /* ---------- Overlays DICOM (4 esquinas) ---------- */
+    .olCorner { position: absolute; color: #d6dee8; font-size: 12px; line-height: 1.55;
+                font-weight: 600; text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none;
+                white-space: pre; z-index: 5; }
+    .ol-tl { top: 12px; left: 14px; text-align: left; }
+    .ol-tr { top: 12px; right: 40px; text-align: right; }
+    .ol-br { bottom: 34px; right: 40px; text-align: right; }
+    .ol-bl { bottom: 34px; left: 14px; text-align: left; }
   </style>
   <script type="module" src="/src/main.js"></script>
 </head>
@@ -176,6 +204,10 @@
       <button class="btn" data-tool="Pan">Pan</button>
       <button class="btn" data-tool="Zoom">Zoom</button>
       <button class="btn" id="cineBtn" title="Cine (reproducir/pausar la serie)">▶ Cine</button>
+      <span class="fpsControl" title="Velocidad del cine (1-72 fps)">
+        <input type="range" id="fpsSlider" min="1" max="72" value="12" step="1" />
+        <span id="fpsLabel">12 fps</span>
+      </span>
       <button class="btn" id="reset">Reset</button>
     </span>
     <button class="btn" id="logoutBtn" style="display:none">Salir</button>
@@ -238,6 +270,16 @@
     <div id="stage">
       <div id="viewport"></div>
       <div id="hud"></div>
+
+      <div class="olCorner ol-tl" id="ol-tl"></div>
+      <div class="olCorner ol-tr" id="ol-tr"></div>
+      <div class="olCorner ol-br" id="ol-br"></div>
+      <div class="olCorner ol-bl" id="ol-bl"></div>
+
+      <div id="vscrollbar" style="display:none">
+        <input type="range" id="frameSliderV" min="0" max="0" value="0" step="1" orient="vertical" />
+      </div>
+
       <div id="scrollbar" style="display:none">
         <input type="range" id="frameSlider" min="0" max="0" value="0" step="1" />
         <span id="frameCount">0 de 0</span>

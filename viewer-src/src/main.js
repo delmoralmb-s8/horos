@@ -31,6 +31,9 @@ let worklistLoaded = false;
 let embeddedMode = false; // abierto desde el ícono del ojo (?xid=), sin login/worklist propios
 let sid = null;
 let cinePlaying = false;
+let cineFps = 12;
+let currentSeriesTags = null; // tags DICOM de la serie activa (constantes por frame), para las esquinas 1/2/4
+let lastPixelCoords = null;
 
 // ---------- Bootstrap ----------
 async function boot() {
@@ -94,6 +97,79 @@ function buildImageId({ studyUID, seriesUID, objectUID }) {
     objectUID,
     contentType: 'application/dicom',
   }).toString()}`;
+}
+
+// ---------- Overlay DICOM: lectura de tags crudos ----------
+// Se leen directamente del DICOM (no vía metaData providers de Cornerstone,
+// que solo cubren un puñado de módulos estándar) para tener acceso a paciente/
+// estudio/institución sin tener que exponer campos nuevos en el backend.
+const DICOM_TAGS = {
+  patientName: 'x00100010',
+  patientId: 'x00100020',
+  patientBirthDate: 'x00100030',
+  patientSex: 'x00100040',
+  patientAge: 'x00101010',
+  institutionName: 'x00080080',
+  studyDescription: 'x00081030',
+  requestedProcedureDescription: 'x00321060',
+  studyId: 'x00200010',
+  accessionNumber: 'x00080050',
+  sliceThickness: 'x00180050',
+};
+
+async function fetchSeriesTags(imageId) {
+  const url = imageId.replace(/^wadouri:/, '');
+  const buffer = await (await fetch(url)).arrayBuffer();
+  const dataSet = dicomParser.parseDicom(new Uint8Array(buffer));
+  const get = (tag) => (dataSet.string(tag) || '').trim();
+  return {
+    patientName: formatName(get(DICOM_TAGS.patientName)),
+    patientId: get(DICOM_TAGS.patientId),
+    patientBirthDate: formatDate(get(DICOM_TAGS.patientBirthDate)),
+    patientSex: get(DICOM_TAGS.patientSex),
+    patientAge: get(DICOM_TAGS.patientAge).replace(/^0+(?=\d)/, ''),
+    institutionName: get(DICOM_TAGS.institutionName),
+    procedureName: get(DICOM_TAGS.requestedProcedureDescription) || get(DICOM_TAGS.studyDescription),
+    studyId: get(DICOM_TAGS.studyId),
+    accessionNumber: get(DICOM_TAGS.accessionNumber),
+    sliceThickness: get(DICOM_TAGS.sliceThickness),
+  };
+}
+
+function renderStaticOverlays(tags, series) {
+  $('#ol-tl').textContent = [
+    tags.patientName,
+    [tags.patientBirthDate, tags.patientSex, tags.patientAge && `${tags.patientAge}y`].filter(Boolean).join('  '),
+    tags.patientId && `ID: ${tags.patientId}`,
+  ].filter(Boolean).join('\n');
+
+  $('#ol-tr').textContent = [
+    tags.institutionName,
+    tags.procedureName,
+    tags.studyId && `Study ID: ${tags.studyId}`,
+    tags.accessionNumber && `Acc#: ${tags.accessionNumber}`,
+  ].filter(Boolean).join('\n');
+
+  $('#ol-bl').textContent = [
+    series.seriesDescription || series.desc || '',
+    tags.sliceThickness && `Slice: ${tags.sliceThickness}mm`,
+  ].filter(Boolean).join('\n');
+}
+
+function updateDynamicOverlay(vp, pixelCoords) {
+  const idx = vp.getCurrentImageIdIndex();
+  const total = vp.getImageIds().length;
+  const { voiRange } = vp.getProperties();
+  const lines = [`${idx + 1}/${total}`];
+  if (voiRange) {
+    const width = Math.round(voiRange.upper - voiRange.lower);
+    const center = Math.round((voiRange.upper + voiRange.lower) / 2);
+    lines.push(`W: ${width}  L: ${center}`);
+  }
+  if (pixelCoords) {
+    lines.push(`X: ${Math.round(pixelCoords[0])}  Y: ${Math.round(pixelCoords[1])}`);
+  }
+  $('#ol-br').textContent = lines.join('\n');
 }
 
 // ---------- Modo embebido (abierto desde el ícono del ojo en Horos) ----------
@@ -160,7 +236,7 @@ function renderSidebar(study, preselectSeriesXid) {
     const isActive = preselectSeriesXid ? series.xid === preselectSeriesXid : idx === 0;
     const el = document.createElement('div');
     el.className = 'series' + (isActive ? ' active' : '');
-    el.innerHTML = `<div class="sthumb"></div><div class="sinfo"><div class="m">${series.modality || '—'}</div><div class="d">${
+    el.innerHTML = `<div class="sthumb"></div><div class="sinfo"><div class="m">${series.modality || '—'}<span class="cnt">…</span></div><div class="d">${
       series.seriesDescription || series.desc || series.seriesInstanceUID.slice(-6)
     }</div></div>`;
     el.addEventListener('click', () => {
@@ -179,6 +255,15 @@ function renderSidebar(study, preselectSeriesXid) {
       seriesUID: series.seriesInstanceUID,
       objectUID: series.keyInstanceUID,
     }));
+    // seriesList.json no trae el número de imágenes por serie (solo el conteo total
+    // del estudio) — se cuenta pidiendo /series.json, el mismo endpoint que ya se usa
+    // al abrir la serie completa, en vez de agregar un campo nuevo al backend Obj-C.
+    fetch(withSid(`/series.json?xid=${encodeURIComponent(series.xid || series.seriesInstanceUID)}`))
+      .then((r) => r.json())
+      .then((objectUIDs) => {
+        el.querySelector('.cnt').textContent = ` · ${objectUIDs.length} img${objectUIDs.length === 1 ? '' : 's'}`;
+      })
+      .catch(() => (el.querySelector('.cnt').textContent = ''));
   });
 }
 
@@ -237,6 +322,14 @@ async function loadSeries(series, study) {
   status.style.display = 'none';
   updateHud(series, imageIds.length);
   setupFrameSlider(vp, imageIds.length);
+  updateDynamicOverlay(vp);
+
+  try {
+    currentSeriesTags = await fetchSeriesTags(imageIds[0]);
+    renderStaticOverlays(currentSeriesTags, series);
+  } catch (err) {
+    console.error('No se pudieron leer los tags DICOM para el overlay:', err);
+  }
 }
 
 function updateHud(series, count) {
@@ -245,14 +338,17 @@ function updateHud(series, count) {
   }`;
 }
 
-// ---------- Barra de posición del stack (N de N) ----------
+// ---------- Barra de posición del stack (horizontal N de N + vertical) ----------
 let sliderDragging = false;
 function setupFrameSlider(vp, count) {
   const bar = $('#scrollbar');
-  const slider = $('#frameSlider');
-  bar.style.display = count > 1 ? 'flex' : 'none';
-  if (count <= 1) return;
-  slider.max = String(count - 1);
+  const vbar = $('#vscrollbar');
+  const visible = count > 1;
+  bar.style.display = visible ? 'flex' : 'none';
+  vbar.style.display = visible ? 'flex' : 'none';
+  if (!visible) return;
+  $('#frameSlider').max = String(count - 1);
+  $('#frameSliderV').max = String(count - 1);
   syncFrameSlider(vp);
 }
 
@@ -261,6 +357,7 @@ function syncFrameSlider(vp) {
   const idx = vp.getCurrentImageIdIndex();
   const total = vp.getImageIds().length;
   $('#frameSlider').value = String(idx);
+  $('#frameSliderV').value = String(idx);
   $('#frameCount').textContent = `${idx + 1} de ${total}`;
 }
 
@@ -284,7 +381,7 @@ function toggleCine() {
   if (cinePlaying) {
     stopCine();
   } else {
-    toolUtilities.cine.playClip(el, { framesPerSecond: 12 });
+    toolUtilities.cine.playClip(el, { framesPerSecond: cineFps });
     cinePlaying = true;
     btn.textContent = '⏸ Cine';
   }
@@ -296,6 +393,17 @@ function stopCine() {
   cinePlaying = false;
   const btn = $('#cineBtn');
   if (btn) btn.textContent = '▶ Cine';
+}
+
+function setCineFps(fps) {
+  cineFps = fps;
+  $('#fpsLabel').textContent = `${fps} fps`;
+  if (cinePlaying) {
+    // reinicia el clip para que tome la nueva velocidad de inmediato
+    const vp = renderingEngine.getViewport(viewportId);
+    toolUtilities.cine.stopClip(vp.element);
+    toolUtilities.cine.playClip(vp.element, { framesPerSecond: cineFps });
+  }
 }
 
 // scroll de stack con flechas de teclado (la rueda del mouse ya la maneja StackScrollMouseWheelTool)
@@ -393,19 +501,45 @@ function wireUpUI() {
   document.addEventListener('keydown', handleArrowScroll);
 
   // barra de posición: se actualiza sola con rueda/flechas/cine, y también se puede arrastrar
-  $('#viewport').addEventListener(Enums.Events.STACK_NEW_IMAGE, () =>
-    syncFrameSlider(renderingEngine.getViewport(viewportId))
+  $('#viewport').addEventListener(Enums.Events.STACK_NEW_IMAGE, () => {
+    const vp = renderingEngine.getViewport(viewportId);
+    syncFrameSlider(vp);
+    updateDynamicOverlay(vp, lastPixelCoords);
+  });
+  $('#viewport').addEventListener(Enums.Events.VOI_MODIFIED, () =>
+    updateDynamicOverlay(renderingEngine.getViewport(viewportId), lastPixelCoords)
   );
-  const slider = $('#frameSlider');
-  slider.addEventListener('input', () => {
+
+  const gotoFrame = (idx) => {
     sliderDragging = true;
     const vp = renderingEngine.getViewport(viewportId);
-    const idx = Number(slider.value);
     vp.setImageIdIndex(idx);
     $('#frameCount').textContent = `${idx + 1} de ${vp.getImageIds().length}`;
-  });
-  slider.addEventListener('change', () => {
-    sliderDragging = false;
+    $('#frameSlider').value = String(idx);
+    $('#frameSliderV').value = String(idx);
+  };
+  const slider = $('#frameSlider');
+  const sliderV = $('#frameSliderV');
+  slider.addEventListener('input', () => gotoFrame(Number(slider.value)));
+  sliderV.addEventListener('input', () => gotoFrame(Number(sliderV.value)));
+  [slider, sliderV].forEach((s) => s.addEventListener('change', () => (sliderDragging = false)));
+
+  // control de velocidad de cine (1-72 fps)
+  $('#fpsSlider').addEventListener('input', (e) => setCineFps(Number(e.target.value)));
+
+  // esquina inferior-derecha: coordenadas de pixel bajo el cursor
+  $('#viewport').addEventListener('mousemove', (e) => {
+    const vp = renderingEngine.getViewport(viewportId);
+    const rect = $('#viewport').getBoundingClientRect();
+    const canvasPos = [e.clientX - rect.left, e.clientY - rect.top];
+    try {
+      const worldPos = vp.canvasToWorld(canvasPos);
+      const imageId = vp.getCurrentImageId ? vp.getCurrentImageId() : vp.getImageIds()[vp.getCurrentImageIdIndex()];
+      lastPixelCoords = cornerstone.utilities.worldToImageCoords(imageId, worldPos);
+    } catch {
+      lastPixelCoords = null;
+    }
+    updateDynamicOverlay(vp, lastPixelCoords);
   });
 }
 
